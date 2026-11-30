@@ -10,10 +10,12 @@ use windows_sys::Win32::{
     Foundation::WAIT_OBJECT_0,
     System::Threading::INFINITE,
     UI::{
-        Input::KeyboardAndMouse::{RegisterHotKey, UnregisterHotKey, MOD_ALT, MOD_CONTROL, VK_X},
+        Input::KeyboardAndMouse::{
+            RegisterHotKey, UnregisterHotKey, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, VK_X,
+        },
         WindowsAndMessaging::{
-            MsgWaitForMultipleObjects, PeekMessageW, MSG, PM_REMOVE, QS_ALLINPUT, WM_HOTKEY,
-            WM_QUIT,
+            GetForegroundWindow, MsgWaitForMultipleObjects, PeekMessageW, MSG, PM_REMOVE,
+            QS_ALLINPUT, WM_HOTKEY, WM_QUIT,
         },
     },
 };
@@ -69,7 +71,7 @@ fn run_event_loop<R: Runtime>(app: &AppHandle<R>, activation: &OwnedHandle) {
         RegisterHotKey(
             null_mut(),
             HOTKEY_ID,
-            MOD_CONTROL | MOD_ALT,
+            MOD_CONTROL | MOD_ALT | MOD_NOREPEAT,
             u32::from(VK_X),
         ) != 0
     };
@@ -111,9 +113,14 @@ fn run_event_loop<R: Runtime>(app: &AppHandle<R>, activation: &OwnedHandle) {
 fn activate<R: Runtime>(app: &AppHandle<R>, translation: bool) {
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
+        let was_focused = translation
+            && handle
+                .get_webview_window("main")
+                .and_then(|window| window.hwnd().ok())
+                .is_some_and(|hwnd| hwnd.0 == unsafe { GetForegroundWindow() });
         super::show_main_window(&handle);
         if translation {
-            let _ = handle.emit("open-translation", ());
+            let _ = handle.emit("open-translation", was_focused);
         }
     });
 }

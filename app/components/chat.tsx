@@ -109,6 +109,7 @@ import { modelSelection, instanceSupportsImages } from "../client/providers";
 import clsx from "clsx";
 import { useChatScroll } from "./use-chat-scroll";
 import { TranslationLanguageBar } from "./translation";
+import { useTranslationShortcutFocus } from "./translation-shortcut";
 import {
   getCurrentTranslationLanguage,
   isTranslationSession,
@@ -745,6 +746,7 @@ function ChatContent() {
   const [showExport, setShowExport] = useState(false);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  useTranslationShortcutFocus(session.id, inputRef);
   const [userInput, setUserInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const { submitKey, shouldSubmit } = useSubmitHandler();

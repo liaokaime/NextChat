@@ -43,7 +43,7 @@
   },
   "productName": "NextChat",
   "mainBinaryName": "NextChat",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "identifier": "com.yida.chatgpt.next.web",
   "plugins": {},
   "app": {

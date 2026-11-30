@@ -749,7 +749,7 @@ export function Settings() {
             title={Locale.Settings.ClientVersion.Title}
             subTitle={Locale.Settings.ClientVersion.SubTitle}
           >
-            <span />
+            <span>{clientConfig?.version ?? "unknown"}</span>
           </ListItem>
 
           <ListItem

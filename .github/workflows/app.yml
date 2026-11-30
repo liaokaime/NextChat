@@ -71,7 +71,7 @@ jobs:
         env:
           RELEASE_TAG: ${{ needs.resolve-release.outputs.tag }}
         run: |
-          node -e 'const version = require("./src-tauri/tauri.conf.json").version; if (process.env.RELEASE_TAG.replace(/^v/, "") !== version) throw new Error("Release tag does not match app version");'
+          node ./scripts/verify-version.mjs "$RELEASE_TAG"
       - uses: ./.github/actions/setup-tauri
         with:
           rust-targets: ${{ matrix.rust_targets }}
