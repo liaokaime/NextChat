@@ -21,6 +21,7 @@ import { SiliconflowApi } from "./platforms/siliconflow";
 import { SdkApi } from "./platforms/ai-sdk";
 import Locale from "../locales";
 import { isRemovedProvider } from "./removed-providers";
+import type { ReasoningLevel } from "./providers";
 
 export const ROLES = ["system", "user", "assistant"] as const;
 export type MessageRole = (typeof ROLES)[number];
@@ -49,6 +50,7 @@ export interface LLMConfig {
   model: string;
   providerName?: string;
   providerId?: string;
+  reasoning?: Exclude<ReasoningLevel, "provider-default">;
   max_tokens?: number;
   temperature?: number;
   top_p?: number;

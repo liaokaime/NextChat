@@ -38,6 +38,7 @@ import { createEmptyMask, Mask } from "./mask";
 import { summaryTarget } from "../client/providers";
 import { createStreamUpdates } from "../utils/stream-updates";
 import { deepClone } from "../utils/clone";
+import { sendDesktopNotification } from "../utils/desktop-notification";
 import type { TranslationSessionInfo } from "../translation/types";
 
 const auxiliaryRequests = new Map<
@@ -457,11 +458,15 @@ export const useChatStore = createPersistStore(
 
       async onUserInput(content: string, attachImages?: string[]) {
         const session = get().currentSession();
+        const isTranslation = session.translation?.kind === "translation";
         const translationFollowsGlobal =
-          session.translation && session.mask.syncGlobalConfig;
+          isTranslation && session.mask.syncGlobalConfig;
         const modelConfig = translationFollowsGlobal
           ? useAppConfig.getState().modelConfig
           : session.mask.modelConfig;
+        const requestModelConfig = isTranslation
+          ? { ...modelConfig, reasoning: "none" as const }
+          : modelConfig;
 
         if (translationFollowsGlobal) {
           get().updateTargetSession(session, (current) => {
@@ -527,7 +532,7 @@ export const useChatStore = createPersistStore(
         // make request
         api.llm.chat({
           messages: sendMessages,
-          config: { ...modelConfig, stream: true },
+          config: { ...requestModelConfig, stream: true },
           onReasoning(reasoning) {
             botMessage.reasoning = reasoning;
             updates.schedule();
@@ -546,6 +551,9 @@ export const useChatStore = createPersistStore(
               botMessage.content = message;
               botMessage.date = new Date().toLocaleString();
               get().onNewMessage(botMessage, session);
+              if (!isTranslation) {
+                void sendDesktopNotification(session.topic, message);
+              }
             }
             ChatControllerPool.remove(session.id, botMessage.id);
           },

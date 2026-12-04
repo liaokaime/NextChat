@@ -131,6 +131,35 @@ export async function runSdkChat(
     response = await transport(input, init);
     return response;
   };
+  const providerOptions = { ...model.providerOptions };
+  if (options.config.reasoning === "none") {
+    switch (instance.protocol) {
+      case "openai-chat":
+        providerOptions.relay = {
+          ...providerOptions.relay,
+          reasoningEffort: "none",
+        };
+        break;
+      case "openai-responses":
+        providerOptions.openai = {
+          ...providerOptions.openai,
+          reasoningEffort: "none",
+        };
+        break;
+      case "anthropic":
+        providerOptions.anthropic = {
+          ...providerOptions.anthropic,
+          thinking: { type: "disabled" },
+        };
+        break;
+      case "google":
+        providerOptions.google = {
+          ...providerOptions.google,
+          thinkingConfig: { thinkingBudget: 0 },
+        };
+        break;
+    }
+  }
   const settings = {
     model: createSdkModel(instance, model.id, trackedFetch),
     instructions:
@@ -144,7 +173,11 @@ export async function runSdkChat(
     maxRetries: 0,
     // Per-model settings from the provider editor; unset keys use provider defaults.
     ...model.params,
-    providerOptions: model.providerOptions as Parameters<
+    // A request-level override is used by special sessions such as translation.
+    ...(options.config.reasoning
+      ? { reasoning: options.config.reasoning }
+      : {}),
+    providerOptions: providerOptions as Parameters<
       typeof streamText
     >[0]["providerOptions"],
   };

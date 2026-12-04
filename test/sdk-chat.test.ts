@@ -533,7 +533,10 @@ test("same model in two instances never shares endpoint or credentials", async (
 });
 
 describe("per-model generation parameters", () => {
-  async function requestBody(params: ModelParams) {
+  async function requestBody(
+    params: ModelParams,
+    reasoning?: ModelParams["reasoning"],
+  ) {
     let body: any;
     const instance = provider("openai-chat");
     instance.models[0].params = params;
@@ -549,6 +552,7 @@ describe("per-model generation parameters", () => {
           presence_penalty: 0.3,
           frequency_penalty: 0.4,
           max_tokens: 100,
+          ...(reasoning ? { reasoning } : {}),
         },
         onFinish: () => {},
       },
@@ -586,6 +590,11 @@ describe("per-model generation parameters", () => {
     });
     expect(body).not.toHaveProperty("top_p");
     expect(body).not.toHaveProperty("presence_penalty");
+  });
+
+  test("lets a request override the model reasoning setting", async () => {
+    const body = await requestBody({ reasoning: "high" }, "none");
+    expect(body).toHaveProperty("reasoning_effort", "none");
   });
 });
 

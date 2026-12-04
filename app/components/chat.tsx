@@ -767,6 +767,8 @@ function ChatContent() {
   const isMobileScreen = useMobileScreen();
   const navigate = useNavigate();
   const location = useLocation();
+  const shouldFocusInput =
+    (location.state as { focusInput?: boolean } | null)?.focusInput === true;
   const handledParentNavigation = useRef<string | undefined>(undefined);
   const [highlightedMessageId, setHighlightedMessageId] = useState<
     string | undefined
@@ -1200,6 +1202,13 @@ function ChatContent() {
   const clientConfig = useMemo(() => getClientConfig(), []);
 
   const autoFocus = !isMobileScreen; // wont auto focus on mobile screen
+
+  useEffect(() => {
+    if (shouldFocusInput && !isMobileScreen) {
+      inputRef.current?.focus({ preventScroll: true });
+    }
+  }, [isMobileScreen, location.key, shouldFocusInput]);
+
   const showMaxIcon = !isMobileScreen && !clientConfig?.isApp;
   const parentSession = session.parentSessionId
     ? chatStore.sessions.find(

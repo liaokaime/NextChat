@@ -153,6 +153,8 @@ test("uses the translation session's chosen model after reload and language chan
     expect(chat).toHaveBeenCalledTimes(2);
     expect(chat.mock.calls[0][0].config).toMatchObject(selection);
     expect(chat.mock.calls[1][0].config).toMatchObject(selection);
+    expect(chat.mock.calls[0][0].config.reasoning).toBe("none");
+    expect(chat.mock.calls[1][0].config.reasoning).toBe("none");
     expect(chat.mock.calls[1][0].messages).toContainEqual(
       expect.objectContaining({ content: expect.stringContaining("越南语翻译") }),
     );
