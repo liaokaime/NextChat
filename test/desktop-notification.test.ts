@@ -3,30 +3,87 @@ import { jest } from "@jest/globals";
 
 const isTauri = jest.fn(() => true);
 const isFocused = jest.fn<() => Promise<boolean>>();
+const unminimize = jest.fn<() => Promise<void>>();
+const show = jest.fn<() => Promise<void>>();
+const setFocus = jest.fn<() => Promise<void>>();
 const isPermissionGranted = jest.fn<() => Promise<boolean>>();
 const requestPermission = jest.fn<() => Promise<NotificationPermission>>();
+const onAction = jest.fn<
+  (
+    callback: (event: { actionId: string }) => void,
+  ) => Promise<{ unregister: jest.Mock }>
+>();
 const sendNotification = jest.fn();
 
 jest.unstable_mockModule("@tauri-apps/api/core", () => ({ isTauri }));
 jest.unstable_mockModule("@tauri-apps/api/window", () => ({
-  getCurrentWindow: jest.fn(() => ({ isFocused })),
+  getCurrentWindow: jest.fn(() => ({
+    isFocused,
+    unminimize,
+    show,
+    setFocus,
+  })),
 }));
 jest.unstable_mockModule("@tauri-apps/plugin-notification", () => ({
   isPermissionGranted,
+  onAction,
   requestPermission,
   sendNotification,
 }));
 
-const { sendDesktopNotification } = await import(
+const {
+  initializeDesktopNotificationActions,
+  sendDesktopNotification,
+} = await import(
   "../app/utils/desktop-notification"
 );
 
 beforeEach(() => {
   isTauri.mockReset().mockReturnValue(true);
   isFocused.mockReset().mockResolvedValue(false);
+  unminimize.mockReset().mockResolvedValue(undefined);
+  show.mockReset().mockResolvedValue(undefined);
+  setFocus.mockReset().mockResolvedValue(undefined);
   isPermissionGranted.mockReset().mockResolvedValue(true);
   requestPermission.mockReset().mockResolvedValue("granted");
+  onAction.mockReset().mockResolvedValue({ unregister: jest.fn() });
   sendNotification.mockReset();
+});
+
+test("focuses the main window when a notification is clicked", async () => {
+  let action: ((event: { actionId: string }) => void) | undefined;
+  onAction.mockImplementation(async (callback: unknown) => {
+    action = callback as (event: { actionId: string }) => void;
+    return { unregister: jest.fn() };
+  });
+
+  const dispose = initializeDesktopNotificationActions();
+  await Promise.resolve();
+  action?.({ actionId: "tap" });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  expect(unminimize).toHaveBeenCalledTimes(1);
+  expect(show).toHaveBeenCalledTimes(1);
+  expect(setFocus).toHaveBeenCalledTimes(1);
+  dispose?.();
+});
+
+test("does not focus the window for unrelated notification actions", async () => {
+  let action: ((event: { actionId: string }) => void) | undefined;
+  onAction.mockImplementation(async (callback: unknown) => {
+    action = callback as (event: { actionId: string }) => void;
+    return { unregister: jest.fn() };
+  });
+
+  const dispose = initializeDesktopNotificationActions();
+  await Promise.resolve();
+  action?.({ actionId: "other" });
+  await Promise.resolve();
+
+  expect(unminimize).not.toHaveBeenCalled();
+  expect(show).not.toHaveBeenCalled();
+  expect(setFocus).not.toHaveBeenCalled();
+  dispose?.();
 });
 
 test("does not use native notifications outside Tauri", async () => {

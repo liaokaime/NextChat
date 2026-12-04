@@ -2,11 +2,52 @@ import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   isPermissionGranted,
+  onAction,
   requestPermission,
   sendNotification,
 } from "@tauri-apps/plugin-notification";
 
 const MAX_NOTIFICATION_BODY_LENGTH = 180;
+
+export function initializeDesktopNotificationActions() {
+  if (!isTauri()) return;
+
+  let disposed = false;
+  let unregister: (() => Promise<void>) | undefined;
+
+  void onAction(({ actionId }) => {
+    if (actionId !== "tap") return;
+
+    void (async () => {
+      try {
+        const window = getCurrentWindow();
+        await window.unminimize();
+        await window.show();
+        await window.setFocus();
+      } catch (error) {
+        console.debug("[Desktop notification] could not focus window", error);
+      }
+    })();
+  })
+    .then((listener) => {
+      if (disposed) {
+        void listener.unregister();
+      } else {
+        unregister = () => listener.unregister();
+      }
+    })
+    .catch((error) => {
+      console.debug(
+        "[Desktop notification] action listener unavailable",
+        error,
+      );
+    });
+
+  return () => {
+    disposed = true;
+    void unregister?.();
+  };
+}
 
 function summarizeNotificationBody(message: string) {
   const summary = message.replace(/\s+/g, " ").trim();

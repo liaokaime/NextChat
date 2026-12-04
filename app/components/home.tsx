@@ -34,6 +34,7 @@ import { useChatStore } from "../store/chat";
 import { useMaskStore } from "../store/mask";
 import clsx from "clsx";
 import { initializeDesktopWindowSettings } from "../utils/desktop-window";
+import { initializeDesktopNotificationActions } from "../utils/desktop-notification";
 import { installWindowsImeRecovery } from "../utils/windows-ime";
 import { ensureTranslationSession } from "../translation";
 import { TranslationShortcutBridge } from "./translation-shortcut";
@@ -228,6 +229,7 @@ export function useLoadData() {
 
 export function Home() {
   useEffect(initializeDesktopWindowSettings, []);
+  useEffect(initializeDesktopNotificationActions, []);
   useEffect(installWindowsImeRecovery, []);
   useInsertionEffect(installBrowserNavigationGuard, []);
   useSwitchTheme();
