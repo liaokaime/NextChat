@@ -264,6 +264,18 @@ const styles: Record<string, string> = {
     "[background-color:rgba(0,_0,_0,_0.05)] p-[10px] [font-size:14px] select-text [word-break:break-word]",
     "[border:var(--border-in-light)] relative [transition:all_ease_0.3s]",
   ].join(" "),
+  "translation-verification-toggle": [
+    "[&[aria-pressed=true]]:[color:#208a4e] [&[aria-pressed=true]]:[background:rgba(32,_138,_78,_0.08)]",
+    "[&[aria-pressed=true]]:[border-color:rgba(32,_138,_78,_0.35)]",
+  ].join(" "),
+  "translation-verification-message-row":
+    "flex min-w-0 max-w-full items-start gap-[8px]",
+  "translation-verification-reverse": [
+    "box-border mt-[5px] max-w-full self-stretch px-[10px] opacity-70",
+    "[&_.markdown-body]:[color:var(--color-fg-muted)]",
+  ].join(" "),
+  "translation-verification-passed":
+    "mt-[23px] inline-flex shrink-0 items-center [color:#208a4e] [&_svg]:block",
   "chat-message-parent-target": [
     "nc-chat-chat-message-parent-target",
     "[&_.nc-chat-message-item]:[outline:2px_solid_var(--primary)]",
@@ -291,7 +303,7 @@ const styles: Record<string, string> = {
   ].join(" "),
   "chat-message-action-date": [
     "nc-chat-chat-message-action-date [font-size:12px] [opacity:0.2] whitespace-nowrap",
-    "[transition:all_ease_0.6s] [color:var(--black)] text-right w-full box-border pr-[10px] pointer-events-none",
+    "[transition:all_ease_0.6s] [color:var(--black)] w-full box-border pointer-events-none",
     "[z-index:1]",
   ].join(" "),
   "chat-input-panel": [

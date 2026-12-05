@@ -13,6 +13,22 @@ import {
 
 export { isTranslationSession };
 
+export function isTranslationVerificationEnabled(session: ChatSession) {
+  return session.translation?.verificationEnabled === true;
+}
+
+export function setTranslationVerificationEnabled(
+  session: ChatSession,
+  enabled: boolean,
+) {
+  if (!isTranslationSession(session)) return;
+  useChatStore.getState().updateTargetSession(session, (current) => {
+    if (current.translation) {
+      current.translation.verificationEnabled = enabled;
+    }
+  });
+}
+
 const TRANSLATION_SESSION_NAME = "翻译";
 
 function translationPrompt(label: string) {

@@ -39,7 +39,10 @@ import { summaryTarget } from "../client/providers";
 import { createStreamUpdates } from "../utils/stream-updates";
 import { deepClone } from "../utils/clone";
 import { sendDesktopNotification } from "../utils/desktop-notification";
-import type { TranslationSessionInfo } from "../translation/types";
+import type {
+  TranslationSessionInfo,
+  TranslationVerification,
+} from "../translation/types";
 
 const auxiliaryRequests = new Map<
   string,
@@ -55,6 +58,7 @@ export type ChatMessage = RequestMessage & {
   id: string;
   model?: ModelType;
   reasoning?: string;
+  translationVerification?: TranslationVerification;
 };
 
 export function createMessage(override: Partial<ChatMessage>): ChatMessage {
@@ -467,6 +471,12 @@ export const useChatStore = createPersistStore(
         const requestModelConfig = isTranslation
           ? { ...modelConfig, reasoning: "none" as const }
           : modelConfig;
+        const verificationContext =
+          isTranslation && session.translation?.verificationEnabled
+            ? deepClone(session.mask.context)
+            : undefined;
+        const verificationEnabledAtSend =
+          isTranslation && session.translation?.verificationEnabled === true;
 
         if (translationFollowsGlobal) {
           get().updateTargetSession(session, (current) => {
@@ -521,6 +531,49 @@ export const useChatStore = createPersistStore(
           modelConfig.providerName,
           modelConfig.providerId,
         );
+        const verifyTranslation = (translation: string) => {
+          const source = content.trim();
+          const reverseInput = translation.trim();
+          if (
+            !verificationContext ||
+            !source ||
+            !reverseInput ||
+            !verificationEnabledAtSend
+          ) {
+            return;
+          }
+
+          const verificationMessages = verificationContext.concat(
+            createMessage({ role: "user", content: reverseInput }),
+          );
+          void api.llm
+            .chat({
+              messages: verificationMessages,
+              config: { ...requestModelConfig, stream: false },
+              onFinish(reverseTranslation, response) {
+                if (response?.ok === false) return;
+                const reverse = reverseTranslation.trim();
+                if (!reverse) return;
+                get().updateTargetSession(session, (current) => {
+                  const message = current.messages.find(
+                    (candidate) => candidate.id === botMessage.id,
+                  );
+                  if (!message) return;
+                  message.translationVerification =
+                    reverse === source
+                      ? { status: "matched" }
+                      : { status: "mismatch", reverseTranslation: reverse };
+                  current.messages = current.messages.concat();
+                });
+              },
+              onError(error) {
+                console.error("[Translation verification] failed ", error);
+              },
+            })
+            .catch((error) => {
+              console.error("[Translation verification] failed ", error);
+            });
+        };
         const updates = createStreamUpdates(() => {
           get().updateTargetSession(session, (current) => {
             if (
@@ -551,6 +604,9 @@ export const useChatStore = createPersistStore(
               botMessage.content = message;
               botMessage.date = new Date().toLocaleString();
               get().onNewMessage(botMessage, session);
+              if (isTranslation) {
+                verifyTranslation(message);
+              }
               if (!isTranslation) {
                 void sendDesktopNotification(session.topic, message);
               }

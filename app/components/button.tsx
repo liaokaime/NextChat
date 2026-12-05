@@ -21,6 +21,7 @@ export function IconButton(props: {
   autoFocus?: boolean;
   style?: CSSProperties;
   aria?: string;
+  ariaPressed?: boolean;
 }) {
   return (
     <button
@@ -43,6 +44,7 @@ export function IconButton(props: {
       autoFocus={props.autoFocus}
       style={props.style}
       aria-label={props.aria}
+      aria-pressed={props.ariaPressed}
     >
       {props.icon && (
         <div

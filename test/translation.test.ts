@@ -162,3 +162,47 @@ test("uses the translation session's chosen model after reload and language chan
     chat.mockRestore();
   }
 });
+
+test("verifies a translation with the same hidden context and stores the result", async () => {
+  const chat = jest.spyOn(SdkApi.prototype, "chat").mockResolvedValue(undefined);
+  try {
+    ensureTranslationSession();
+    const store = useChatStore.getState();
+    const session = store.sessions.find(isTranslationSession)!;
+    store.updateTargetSession(session, (current) => {
+      current.translation!.verificationEnabled = true;
+      current.mask.syncGlobalConfig = false;
+      current.mask.modelConfig.providerId = "translation-provider";
+    });
+    store.selectSession(store.sessions.indexOf(session));
+
+    await store.onUserInput("Hello");
+    const translationRequest = chat.mock.calls[0][0];
+    translationRequest.onFinish("你好", { ok: true, status: 200 } as Response);
+    await Promise.resolve();
+
+    expect(chat).toHaveBeenCalledTimes(2);
+    const verificationRequest = chat.mock.calls[1][0];
+    expect(verificationRequest.config).toMatchObject({
+      model: session.mask.modelConfig.model,
+      stream: false,
+      reasoning: "none",
+    });
+    expect(verificationRequest.messages).toEqual([
+      ...session.mask.context,
+      expect.objectContaining({ role: "user", content: "你好" }),
+    ]);
+
+    verificationRequest.onFinish("Hello", {
+      ok: true,
+      status: 200,
+    } as Response);
+    await Promise.resolve();
+
+    expect(session.messages.at(-1)?.translationVerification).toEqual({
+      status: "matched",
+    });
+  } finally {
+    chat.mockRestore();
+  }
+});

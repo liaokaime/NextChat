@@ -17,7 +17,11 @@ export type TranslationSessionInfo = {
   kind: typeof TRANSLATION_SESSION_KIND;
   language: string;
   languages?: TranslationLanguage[];
+  verificationEnabled?: boolean;
 };
+
+export type TranslationVerification =
+  { status: "matched" } | { status: "mismatch"; reverseTranslation: string };
 
 export function isTranslationSession(session: {
   translation?: TranslationSessionInfo;

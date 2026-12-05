@@ -9,7 +9,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { CornerUpLeft } from "lucide-react";
+import { CircleCheckBig, CornerUpLeft } from "lucide-react";
 
 import SendWhiteIcon from "../icons/send-white.svg";
 import BrainIcon from "../icons/brain.svg";
@@ -113,6 +113,8 @@ import { useTranslationShortcutFocus } from "./translation-shortcut";
 import {
   getCurrentTranslationLanguage,
   isTranslationSession,
+  isTranslationVerificationEnabled,
+  setTranslationVerificationEnabled,
 } from "../translation";
 
 const localStorage = safeLocalStorage();
@@ -1581,6 +1583,24 @@ function ChatContent() {
                 />
               </div>
             )}
+            {isTranslation && (
+              <div className="window-action-button">
+                <IconButton
+                  icon={<CircleCheckBig size={17} aria-hidden="true" />}
+                  bordered
+                  className={styles["translation-verification-toggle"]}
+                  aria={Locale.Translation.Verification}
+                  ariaPressed={isTranslationVerificationEnabled(session)}
+                  title={Locale.Translation.Verification}
+                  onClick={() =>
+                    setTranslationVerificationEnabled(
+                      session,
+                      !isTranslationVerificationEnabled(session),
+                    )
+                  }
+                />
+              </div>
+            )}
             <div className="window-action-button">
               <IconButton
                 icon={<ExportIcon />}
@@ -1828,92 +1848,150 @@ function ChatContent() {
                                 </div>
                               )}
                               <div
-                                className={styles["chat-message-item"]}
-                                data-chat-message-body
+                                className={
+                                  styles["translation-verification-message-row"]
+                                }
                               >
-                                {message.reasoning && (
-                                  <details
-                                    className={styles["chat-message-reasoning"]}
+                                <div
+                                  className={styles["chat-message-item"]}
+                                  data-chat-message-body
+                                >
+                                  {message.reasoning && (
+                                    <details
+                                      className={
+                                        styles["chat-message-reasoning"]
+                                      }
+                                    >
+                                      <summary>
+                                        {message.streaming
+                                          ? "思考中…"
+                                          : "思考过程"}
+                                      </summary>
+                                      <Markdown
+                                        content={message.reasoning}
+                                        mode="streaming"
+                                        isStreaming={!!message.streaming}
+                                        loading={false}
+                                        fontSize={fontSize}
+                                        fontFamily={fontFamily}
+                                        parentRef={scrollRef}
+                                        defaultShow
+                                      />
+                                    </details>
+                                  )}
+                                  <Markdown
+                                    mode="streaming"
+                                    isStreaming={!!message.streaming}
+                                    content={getMessageTextContent(message)}
+                                    loading={
+                                      (message.preview || message.streaming) &&
+                                      message.content.length === 0 &&
+                                      !isUser
+                                    }
+                                    onDoubleClickCapture={() => {
+                                      if (!isMobileScreen) return;
+                                      setUserInput(
+                                        getMessageTextContent(message),
+                                      );
+                                    }}
+                                    fontSize={fontSize}
+                                    fontFamily={fontFamily}
+                                    parentRef={scrollRef}
+                                    defaultShow={i >= messages.length - 6}
+                                  />
+                                  {getMessageImages(message).length == 1 && (
+                                    <img
+                                      className={
+                                        styles["chat-message-item-image"]
+                                      }
+                                      src={getMessageImages(message)[0]}
+                                      alt=""
+                                    />
+                                  )}
+                                  {getMessageImages(message).length > 1 && (
+                                    <div
+                                      className={
+                                        styles["chat-message-item-images"]
+                                      }
+                                      style={
+                                        {
+                                          "--image-count":
+                                            getMessageImages(message).length,
+                                        } as React.CSSProperties
+                                      }
+                                    >
+                                      {getMessageImages(message).map(
+                                        (image, index) => {
+                                          return (
+                                            <img
+                                              className={
+                                                styles[
+                                                  "chat-message-item-image-multi"
+                                                ]
+                                              }
+                                              key={index}
+                                              src={image}
+                                              alt=""
+                                            />
+                                          );
+                                        },
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                                {!isUser &&
+                                  message.translationVerification?.status ===
+                                    "matched" && (
+                                    <div
+                                      className={
+                                        styles[
+                                          "translation-verification-passed"
+                                        ]
+                                      }
+                                      title={
+                                        Locale.Translation.VerificationPassed
+                                      }
+                                      aria-label={
+                                        Locale.Translation.VerificationPassed
+                                      }
+                                    >
+                                      <CircleCheckBig
+                                        size={17}
+                                        aria-hidden="true"
+                                      />
+                                    </div>
+                                  )}
+                              </div>
+                              {!isUser &&
+                                message.translationVerification?.status ===
+                                  "mismatch" && (
+                                  <div
+                                    className={
+                                      styles["translation-verification-reverse"]
+                                    }
                                   >
-                                    <summary>
-                                      {message.streaming
-                                        ? "思考中…"
-                                        : "思考过程"}
-                                    </summary>
                                     <Markdown
-                                      content={message.reasoning}
-                                      mode="streaming"
-                                      isStreaming={!!message.streaming}
+                                      content={
+                                        message.translationVerification
+                                          .reverseTranslation
+                                      }
+                                      mode="static"
                                       loading={false}
-                                      fontSize={fontSize}
+                                      fontSize={Math.max(fontSize - 2, 10)}
                                       fontFamily={fontFamily}
                                       parentRef={scrollRef}
                                       defaultShow
                                     />
-                                  </details>
-                                )}
-                                <Markdown
-                                  mode="streaming"
-                                  isStreaming={!!message.streaming}
-                                  content={getMessageTextContent(message)}
-                                  loading={
-                                    (message.preview || message.streaming) &&
-                                    message.content.length === 0 &&
-                                    !isUser
-                                  }
-                                  onDoubleClickCapture={() => {
-                                    if (!isMobileScreen) return;
-                                    setUserInput(
-                                      getMessageTextContent(message),
-                                    );
-                                  }}
-                                  fontSize={fontSize}
-                                  fontFamily={fontFamily}
-                                  parentRef={scrollRef}
-                                  defaultShow={i >= messages.length - 6}
-                                />
-                                {getMessageImages(message).length == 1 && (
-                                  <img
-                                    className={
-                                      styles["chat-message-item-image"]
-                                    }
-                                    src={getMessageImages(message)[0]}
-                                    alt=""
-                                  />
-                                )}
-                                {getMessageImages(message).length > 1 && (
-                                  <div
-                                    className={
-                                      styles["chat-message-item-images"]
-                                    }
-                                    style={
-                                      {
-                                        "--image-count":
-                                          getMessageImages(message).length,
-                                      } as React.CSSProperties
-                                    }
-                                  >
-                                    {getMessageImages(message).map(
-                                      (image, index) => {
-                                        return (
-                                          <img
-                                            className={
-                                              styles[
-                                                "chat-message-item-image-multi"
-                                              ]
-                                            }
-                                            key={index}
-                                            src={image}
-                                            alt=""
-                                          />
-                                        );
-                                      },
-                                    )}
                                   </div>
                                 )}
-                              </div>
                               <div
-                                className={styles["chat-message-action-date"]}
+                                className={clsx(
+                                  styles["chat-message-action-date"],
+                                  isTranslation && !isUser && "mt-[5px]",
+                                  isUser
+                                    ? "pr-[10px] text-right"
+                                    : "pl-[10px] text-left",
+                                )}
                               >
                                 {isContext
                                   ? Locale.Chat.IsContext

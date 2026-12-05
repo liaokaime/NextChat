@@ -44,6 +44,8 @@ const cn = {
     ReorderLanguage: (language: string) => `调整${language}的位置`,
     SwitchTo: (language: string) => `切换为${language}`,
     Clear: "清空翻译内容",
+    Verification: "开启翻译二次校验",
+    VerificationPassed: "翻译已通过二次校验",
   },
   Chat: {
     SubTitle: (count: number) => `共 ${count} 条对话`,

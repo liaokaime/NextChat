@@ -45,6 +45,8 @@ const en: LocaleType = {
     ReorderLanguage: (language: string) => `Reorder ${language}`,
     SwitchTo: (language: string) => `Switch to ${language}`,
     Clear: "Clear Translation",
+    Verification: "Enable translation verification",
+    VerificationPassed: "Translation verified",
   },
   Chat: {
     SubTitle: (count: number) => `${count} messages`,
